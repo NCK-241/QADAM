@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Тапсырысты рәсімдеу | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+{% set delivery = values.get('delivery', 'courier') %}
+{% set payment = values.get('payment', 'cash') %}
+<div class="container flow-page">
+  <header class="page-heading flow-heading"><h1>Тапсырысты рәсімдеу</h1><a class="button secondary" href="/cart">Себетке қайту</a></header>
+  <div class="flow-split">
+    <section class="surface flow-panel">
+      {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+      <form class="form-stack flow-form" id="checkout-form" action="/checkout" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="flow-section">
+          <h2>Байланыс деректері</h2>
+          <div class="field-pair">
+            <label class="field">Аты-жөніңіз<input name="name" autocomplete="name" value="{{ values.get('name', user.name if user else '') }}" minlength="2" maxlength="80" required></label>
+            <label class="field">Телефон<input name="phone" type="tel" autocomplete="tel" placeholder="+7 700 000 00 00" value="{{ values.get('phone', '') }}" maxlength="32" required></label>
+          </div>
+        </div>
+        <fieldset class="flow-section flow-choices">
+          <legend>Жеткізу тәсілі</legend>
+          <label><input type="radio" name="delivery" value="courier" {{ 'checked' if delivery == 'courier' }} required> Курьермен жеткізу</label>
+          <label><input type="radio" name="delivery" value="pickup" {{ 'checked' if delivery == 'pickup' }}> Өз бетіммен алып кетемін</label>
+        </fieldset>
+        <div class="field-pair" id="checkout-address">
+          <label class="field">Қала<input name="city" autocomplete="address-level2" value="{{ values.get('city', '') }}" minlength="2" maxlength="60"></label>
+          <label class="field">Мекенжай<input name="address" autocomplete="street-address" value="{{ values.get('address', '') }}" minlength="5" maxlength="160"></label>
+        </div>
+        <p class="muted flow-help" id="pickup-location" hidden>Алып кету орны — Қызылорда, QADAM Sport.</p>
+        <fieldset class="flow-section flow-choices">
+          <legend>Төлем тәсілі</legend>
+          <label><input type="radio" name="payment" value="cash" {{ 'checked' if payment == 'cash' }} required> Алған кезде төлеу</label>
+          <label><input type="radio" name="payment" value="card_demo" {{ 'checked' if payment == 'card_demo' }}> Картамен (демо)</label>
+          <p class="muted flow-help">Демо төлемде карта деректері сұралмайды.</p>
+        </fieldset>
+        <button class="button" type="submit">Тапсырысты растау</button>
+      </form>
+    </section>
+    <aside class="surface flow-summary" id="checkout-summary" data-subtotal="{{ subtotal }}">
+      <h2>Сіздің тапсырысыңыз</h2>
+      <ul class="summary-products">
+        {% for item in items %}<li><span>{{ item.name }} <small class="muted">× {{ item.quantity }}</small></span><strong>{{ item.subtotal|money }}</strong></li>{% endfor %}
+      </ul>
+      <dl><div><dt>Тауарлар</dt><dd>{{ subtotal|money }}</dd></div><div><dt>Жеткізу</dt><dd id="checkout-shipping">{{ 'Тегін' if shipping == 0 else shipping|money }}</dd></div></dl>
+      <div class="flow-summary-total"><strong>Барлығы</strong><strong id="checkout-total" aria-live="polite">{{ total|money }}</strong></div>
+      <p class="muted flow-help">35 000 ₸-ден бастап курьермен жеткізу тегін.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const checkoutForm = document.querySelector('#checkout-form');
+  const addressField = document.querySelector('#checkout-address');
+  const pickupLocation = document.querySelector('#pickup-location');
+  const shippingAmount = document.querySelector('#checkout-shipping');
+  const checkoutTotal = document.querySelector('#checkout-total');
+  const checkoutSubtotal = Number(document.querySelector('#checkout-summary').dataset.subtotal);
+  const formatMoney = (amount) => `${new Intl.NumberFormat('kk-KZ').format(amount)} ₸`;
+
+  function updateDeliveryChoice() {
+    const courier = checkoutForm.elements.delivery.value === 'courier';
+    const charge = courier && checkoutSubtotal < 35000 ? 1500 : 0;
+    addressField.hidden = !courier;
+    pickupLocation.hidden = courier;
+    addressField.querySelectorAll('input').forEach((input) => {
+      input.required = courier;
+      input.disabled = !courier;
+    });
+    shippingAmount.textContent = charge ? formatMoney(charge) : 'Тегін';
+    checkoutTotal.textContent = formatMoney(checkoutSubtotal + charge);
+  }
+
+  checkoutForm.addEventListener('change', (event) => {
+    if (event.target.name === 'delivery') updateDeliveryChoice();
+  });
+  updateDeliveryChoice();
+</script>
+{% endblock %}

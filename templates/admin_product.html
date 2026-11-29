@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% set editing = product is not none %}
+{% block title %}{{ 'Тауарды өңдеу' if editing else 'Тауар қосу' }} | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+{% set category_value = values.get('category_id', product.category_id if editing else '') %}
+{% set image_value = values.get('image', product.image if editing else 'placeholder') %}
+{% set specs_value = values.get('specs', product.specs if editing else '') %}
+{% set active_value = values.get('active', product.active if editing else true) %}
+<div class="container flow-page admin-page form-page">
+  <header class="page-heading flow-heading"><div><p class="flow-kicker">Әкімші панелі</p><h1>{{ 'Тауарды өңдеу' if editing else 'Тауар қосу' }}</h1></div><a class="button secondary" href="/admin#products">Тауарларға қайту</a></header>
+  <section class="surface flow-panel">
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    {% if not categories %}<p class="form-error">Тауар қосу үшін алдымен <a href="/admin/categories">санат жасаңыз</a>.</p>{% endif %}
+    <form action="{{ '/admin/products/' ~ product.id ~ '/edit' if editing else '/admin/products/new' }}" method="post" class="form-stack flow-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field-pair">
+        <label class="field">Тауар атауы<input name="name" value="{{ values.get('name', product.name if editing else '') }}" maxlength="150" required></label>
+        <label class="field">Бренд<input name="brand" value="{{ values.get('brand', product.brand if editing else '') }}" maxlength="80" required></label>
+      </div>
+      <div class="field-pair">
+        <label class="field">Санат<select name="category_id" required><option value="">Санатты таңдаңыз</option>{% for category in categories %}<option value="{{ category.id }}" {{ 'selected' if category_value|string == category.id|string }}>{{ category.name }}</option>{% endfor %}</select></label>
+        <label class="field">URL атауы<input name="slug" value="{{ values.get('slug', product.slug if editing else '') }}" placeholder="мысалы, nike-run" maxlength="100" aria-describedby="slug-hint" {{ 'readonly' if editing }}><small class="muted" id="slug-hint">{{ 'Тауар сілтемесі сақталады.' if editing else 'Бос қалдырсаңыз, атаудан құралады.' }}</small></label>
+      </div>
+      <div class="field-pair fields-three">
+        <label class="field">Баға, ₸<input name="price" inputmode="numeric" type="number" min="1" step="1" value="{{ values.get('price', product.price if editing else '') }}" required></label>
+        <label class="field">Бұрынғы баға, ₸<input name="old_price" inputmode="numeric" type="number" min="1" step="1" value="{{ values.get('old_price', (product.old_price or '') if editing else '') or '' }}"></label>
+        <label class="field">Қоймадағы саны<input name="stock" inputmode="numeric" type="number" min="0" step="1" value="{{ values.get('stock', product.stock if editing else '0') }}" required></label>
+      </div>
+      <label class="field">Сипаттама<textarea name="description" rows="5" maxlength="4000" required>{{ values.get('description', product.description if editing else '') }}</textarea></label>
+      <label class="field">Сипаттамалар<textarea name="specs" rows="5" maxlength="2500" placeholder="Материалы: болат" aria-describedby="specs-hint">{% if specs_value is mapping %}{% for name, value in specs_value.items() %}{{ name }}: {{ value }}{% if not loop.last %}{{ '\n' }}{% endif %}{% endfor %}{% else %}{{ specs_value }}{% endif %}</textarea><small class="muted" id="specs-hint">Әр сипаттаманы бөлек жолға жазыңыз. Мысалы, «Салмағы: 10 кг».</small></label>
+      <div class="field-pair admin-image-fields">
+        <label class="field">Тауар суреті<select name="image" id="admin-product-image">{% if editing and product.image not in image_options %}<option value="{{ product.image }}" data-preview="{{ product.image|asset }}" {{ 'selected' if image_value == product.image }}>Сатушы жүктеген сурет</option>{% endif %}{% for token, label in image_options.items() %}<option value="{{ token }}" data-preview="{{ token|asset }}" {{ 'selected' if image_value == token }}>{{ label }}</option>{% endfor %}</select></label>
+        <img id="admin-image-preview" src="{{ image_value|asset }}" alt="Тауар суретін алдын ала қарау" width="112" height="100">
+      </div>
+      <label class="flow-check"><input name="active" type="checkbox" value="1" {{ 'checked' if active_value|string|lower in ('true', '1', 'on', 'yes') }}> Каталогта көрсету</label>
+      <div class="flow-actions"><button class="button" type="submit" {% if not categories %}disabled{% endif %}>{{ 'Өзгерістерді сақтау' if editing else 'Тауарды сақтау' }}</button><a class="button secondary" href="/admin#products">Болдырмау</a></div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const imageSelect = document.querySelector('#admin-product-image');
+  const imagePreview = document.querySelector('#admin-image-preview');
+  imageSelect.addEventListener('change', () => {
+    imagePreview.src = imageSelect.selectedOptions[0].dataset.preview;
+  });
+  imagePreview.addEventListener('error', () => {
+    if (!imagePreview.src.endsWith('/placeholder.webp')) imagePreview.src = '/static/img/placeholder.webp';
+  });
+</script>
+{% endblock %}

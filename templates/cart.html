@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Себет | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+<div class="container flow-page">
+  <header class="page-heading flow-heading"><h1>Себет</h1><a class="button secondary" href="/catalog">Сауданы жалғастыру</a></header>
+  {% if items %}
+  <div class="flow-split">
+    <section class="surface flow-list" aria-label="Себеттегі тауарлар">
+      {% for item in items %}
+      <article class="flow-cart-row">
+        <span class="flow-thumb"><img src="{{ item.image|asset }}" alt="" width="92" height="92"></span>
+        <div class="flow-cart-copy">
+          <p class="muted flow-eyebrow">{{ item.brand }}</p>
+          <h2>{% if item.active %}<a href="/product/{{ item.slug }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h2>
+          <p>{{ item.price|money }} / дана</p>
+          {% if not item.active %}<p class="flow-text-warning">Бұл тауар сатылымнан алынды.</p>{% elif item.stock < item.quantity %}<p class="flow-text-warning">Қоймада {{ item.stock }} дана бар.</p>{% endif %}
+          <div class="cart-controls">
+            {% if item.active and item.stock > 0 %}
+            <form action="/cart/update" method="post" class="form-inline">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="product_id" value="{{ item.id }}">
+              <label class="sr-only" for="quantity-{{ item.id }}">{{ item.name }} саны</label>
+              <input id="quantity-{{ item.id }}" name="quantity" type="number" min="1" max="{{ item.stock }}" value="{{ item.quantity }}" required>
+              <button class="button secondary flow-small-button" type="submit">Жаңарту</button>
+            </form>
+            {% endif %}
+            <form action="/cart/remove" method="post">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="product_id" value="{{ item.id }}">
+              <button class="button ghost flow-small-button" type="submit" aria-label="{{ item.name }} тауарын себеттен өшіру">Өшіру</button>
+            </form>
+          </div>
+        </div>
+        <strong class="flow-cart-price">{{ item.subtotal|money }}</strong>
+      </article>
+      {% endfor %}
+    </section>
+    <aside class="surface flow-summary">
+      <h2>Тапсырыс сомасы</h2>
+      <dl><div><dt>Тауарлар</dt><dd>{{ subtotal|money }}</dd></div><div><dt>Жеткізу</dt><dd>Рәсімдеу кезінде</dd></div></dl>
+      <div class="flow-summary-total"><strong>Аралық сома</strong><strong>{{ subtotal|money }}</strong></div>
+      {% if checkout_allowed %}<a class="button" href="/checkout">Тапсырысты рәсімдеу</a>{% else %}<p class="flow-text-warning">Рәсімдеу үшін тауар санын түзетіңіз немесе қолжетімсіз тауарды өшіріңіз.</p>{% endif %}
+    </aside>
+  </div>
+  {% else %}
+  <section class="surface empty flow-empty"><h2>Себет бос</h2><p class="muted">Каталогтан тауар таңдаңыз.</p><a class="button" href="/catalog">Каталогты ашу</a></section>
+  {% endif %}
+</div>
+{% endblock %}

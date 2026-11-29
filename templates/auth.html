@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% set registering = mode == 'register' %}
+{% block title %}{{ 'Тіркелу' if registering else 'Кіру' }} | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+<div class="container flow-page auth-layout{% if not demo_enabled %} auth-layout-single{% endif %}">
+  <section class="surface auth-card">
+    <p class="flow-kicker">Жеке кабинет</p>
+    <h1>{{ 'Тіркелу' if registering else 'Аккаунтқа кіру' }}</h1>
+    <p class="muted">Тауар сатып алу немесе өз дүкеніңізде сату үшін аккаунтқа кіріңіз.</p>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="form-stack flow-form" action="/{{ mode }}" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="next" value="{{ next or '' }}">
+      {% if registering %}
+      {% set account_role = values.get('role', 'customer') %}
+      <label class="field">Аккаунт түрі
+        <select name="role" id="account-role" required>
+          <option value="customer" {{ 'selected' if account_role != 'seller' }}>Сатып алушы</option>
+          <option value="seller" {{ 'selected' if account_role == 'seller' }}>Сатушы</option>
+        </select>
+      </label>
+      <label class="field" id="shop-name-field">Дүкен атауы<input name="shop_name" value="{{ values.get('shop_name', '') }}" minlength="2" maxlength="80" {{ 'required' if account_role == 'seller' }}></label>
+      <label class="field">Аты-жөніңіз<input name="name" autocomplete="name" value="{{ values.get('name', '') }}" minlength="2" maxlength="80" required></label>
+      {% endif %}
+      <label class="field">Электрондық пошта<input name="email" type="email" autocomplete="email" value="{{ values.get('email', '') }}" maxlength="254" required></label>
+      <label class="field">Құпиясөз<input name="password" type="password" autocomplete="{{ 'new-password' if registering else 'current-password' }}" {% if registering %}minlength="8"{% endif %} required></label>
+      {% if registering %}<p class="muted flow-help">Кемінде 8 таңба енгізіңіз.</p>{% endif %}
+      <button class="button" type="submit">{{ 'Аккаунт жасау' if registering else 'Кіру' }}</button>
+    </form>
+    {% set other = 'login' if registering else 'register' %}
+    <p class="flow-auth-switch">{{ 'Аккаунтыңыз бар ма?' if registering else 'Алғаш рет келдіңіз бе?' }} <a href="/{{ other }}{% if next %}?next={{ next|urlencode }}{% endif %}">{{ 'Кіру' if registering else 'Тіркелу' }}</a></p>
+  </section>
+  {% if demo_enabled %}
+  <aside class="surface demo-card">
+    <p class="flow-kicker">Демонстрация</p>
+    <h2>Дайын аккаунттар</h2>
+    <div class="demo-accounts">
+      {% for label, email in [('Сатып алушы', 'buyer@qadam.test'), ('Екінші сатып алушы', 'second-buyer@qadam.test'), ('Сатушы', 'seller@qadam.test'), ('Әкімші', 'admin@qadam.test')] %}
+      <form action="/login" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="email" value="{{ email }}">
+        <input type="hidden" name="password" value="QadamDemo14!">
+        <input type="hidden" name="next" value="{{ next or '' }}">
+        <button class="button secondary demo-button" type="submit"><strong>{{ label }}</strong><span>{{ email }}</span></button>
+      </form>
+      {% endfor %}
+    </div>
+    <p class="muted demo-password">Демо құпиясөзі <code>QadamDemo14!</code></p>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if registering %}
+<script>
+  const roleField = document.querySelector('#account-role');
+  const shopField = document.querySelector('#shop-name-field');
+  function updateShopField() {
+    const isSeller = roleField.value === 'seller';
+    shopField.hidden = !isSeller;
+    shopField.querySelector('input').required = isSeller;
+  }
+  roleField.addEventListener('change', updateShopField);
+  updateShopField();
+</script>
+{% endif %}
+{% endblock %}

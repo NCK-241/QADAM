@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Салыстыру | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+<div class="container flow-page">
+  <header class="page-heading flow-heading"><div><h1>Тауарларды салыстыру</h1><p class="muted">Бағасы мен сипаттамалары бойынша үш тауарға дейін салыстырыңыз.</p></div><a class="button secondary" href="/catalog">Каталогты ашу</a></header>
+  {% if products %}
+  {% set specs = namespace(names=[]) %}
+  {% for product in products %}{% for key in product.specs %}{% if key not in specs.names %}{% set specs.names = specs.names + [key] %}{% endif %}{% endfor %}{% endfor %}
+  <div class="surface table-scroll compare-wrap" tabindex="0" role="region" aria-label="Тауарларды салыстыру кестесі">
+    <table class="flow-table compare-table">
+      <thead><tr>
+        <th scope="col">Тауар</th>
+        {% for product in products %}
+        <th scope="col"><div class="compare-product">
+          <a href="/product/{{ product.slug }}"><img src="{{ product.image|asset }}" alt="" width="155" height="150"><span>{{ product.name }}</span></a>
+          <form action="/compare/toggle" method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <input type="hidden" name="next" value="/compare">
+            <button class="button ghost flow-small-button" type="submit" aria-label="{{ product.name }} тауарын салыстырудан өшіру">Өшіру</button>
+          </form>
+        </div></th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row">Бағасы</th>{% for product in products %}<td><strong class="compare-price">{{ product.price|money }}</strong>{% if product.old_price %} <del>{{ product.old_price|money }}</del>{% endif %}</td>{% endfor %}</tr>
+        <tr><th scope="row">Санат</th>{% for product in products %}<td>{{ product.category_name }}</td>{% endfor %}</tr>
+        <tr><th scope="row">Бренд</th>{% for product in products %}<td>{{ product.brand }}</td>{% endfor %}</tr>
+        <tr><th scope="row">Бағалау</th>{% for product in products %}<td>{% if product.review_count %}<span class="rating-mark" aria-hidden="true">★</span> {{ product.rating }} / 5 <span class="muted">({{ product.review_count }} пікір)</span>{% else %}<span class="muted">Пікір жоқ</span>{% endif %}</td>{% endfor %}</tr>
+        <tr><th scope="row">Қолжетімділік</th>{% for product in products %}<td>{{ product.stock ~ ' дана бар' if product.stock > 0 else 'Қоймада жоқ' }}</td>{% endfor %}</tr>
+        {% for key in specs.names %}<tr><th scope="row">{{ key }}</th>{% for product in products %}<td>{{ product.specs.get(key, '—') }}</td>{% endfor %}</tr>{% endfor %}
+        <tr><th scope="row">Сатып алу</th>{% for product in products %}<td>
+          {% if product.stock > 0 %}
+          {% if not user or user.role == 'customer' %}<form action="/cart/add" method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <input type="hidden" name="quantity" value="1">
+            <input type="hidden" name="next" value="/compare">
+            <button class="button flow-small-button" type="submit" aria-label="{{ product.name }} тауарын себетке қосу">Себетке қосу</button>
+          </form>{% endif %}
+          {% else %}<span class="muted">Қолжетімсіз</span>{% endif %}
+        </td>{% endfor %}</tr>
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <section class="surface empty flow-empty"><h2>Салыстыру тізімі бос</h2><p class="muted">Тауар карточкасындағы салыстыру белгісін басыңыз.</p><a class="button" href="/catalog">Тауарларды қарау</a></section>
+  {% endif %}
+</div>
+{% endblock %}

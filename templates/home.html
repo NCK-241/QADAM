@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from 'base.html' import icon %}
+{% from '_product_card.html' import product_card with context %}
+{% block content %}
+<section class="home-top container" aria-labelledby="home-title">
+  <div class="store-hero">
+    <img class="hero-image" src="/static/img/hero-studio.webp" alt="" fetchpriority="high">
+    <div class="hero-copy">
+      <h1 id="home-title">Әр қадам<br>маңызды<span>.</span></h1>
+      <p>Жаттығуға, ойынға және белсенді демалысқа арналған спорт тауарлары.</p>
+      <div class="hero-actions"><a class="button hero-cta" href="/catalog">Каталогты ашу</a><a class="hero-secondary" href="#categories">Санаттарды қарау</a></div>
+    </div>
+  </div>
+</section>
+<section class="container home-section" id="categories" aria-labelledby="category-title">
+  <div class="section-heading">
+    <h2 id="category-title">Санаттар</h2>
+    <a class="text-link" href="/catalog">Барлық тауарлар</a>
+  </div>
+  <div class="category-tiles">
+    {% for item in categories %}
+    <a class="category-tile category-tile--{{ loop.index }}" href="/catalog?category={{ item.slug }}">
+      <div><strong>{{ item.name }}</strong><span>{{ item.count }} тауар</span></div>
+      <img src="/static/img/{{ item.icon }}.webp" alt="" loading="lazy" width="146" height="146">
+    </a>
+    {% endfor %}
+  </div>
+</section>
+<section class="container home-section home-products" aria-labelledby="home-products-title">
+  <div class="section-heading">
+    <h2 id="home-products-title">Танымал тауарлар</h2>
+    <a class="text-link" href="/catalog?sort=popular">Каталогты қарау</a>
+  </div>
+  {% if products %}<div class="product-grid">{% for p in products[:4] %}{{ product_card(p) }}{% endfor %}</div>{% else %}<p class="empty">Каталогта әзірге тауар жоқ.</p>{% endif %}
+</section>
+{% endblock %}

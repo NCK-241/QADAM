@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from '_product_card.html' import product_card with context %}
+{% block title %}Таңдаулылар | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+<div class="container flow-page">
+  <header class="page-heading flow-heading"><h1>Таңдаулылар</h1><a class="button secondary" href="/catalog">Каталогты ашу</a></header>
+  {% if products %}
+  <div class="product-grid flow-product-grid">
+    {% for product in products %}{{ product_card(product) }}{% endfor %}
+  </div>
+  {% else %}
+  <section class="surface empty flow-empty"><h2>Таңдаулылар тізімі бос</h2><p class="muted">Ұнаған тауардың жүрек белгісін басып, оны осында сақтаңыз.</p><a class="button" href="/catalog">Тауарларды қарау</a></section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from 'base.html' import icon %}
+{% from '_product_card.html' import product_card with context %}
+{% block title %}{{ seller.shop_name or seller.name }} · QADAM Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/seller.css">{% endblock %}
+{% block content %}
+<div class="container inner-page shop-page">
+  <nav class="breadcrumbs" aria-label="Бет жолы"><a href="/">Басты бет</a>{{ icon('chevron', 13) }}<a href="/catalog">Каталог</a>{{ icon('chevron', 13) }}<span aria-current="page">{{ seller.shop_name or seller.name }}</span></nav>
+  <header class="shop-heading">
+    <span class="shop-monogram" aria-hidden="true">{{ (seller.shop_name or seller.name)[:1] | upper }}</span>
+    <div>
+      <p>Сатушы дүкені</p>
+      <h1>{{ seller.shop_name or seller.name }}</h1>
+    </div>
+    {% if user and user.id == seller.id %}<a class="button secondary" href="/seller">Сатушы кабинеті</a>{% endif %}
+  </header>
+  <section aria-labelledby="shop-products">
+    <div class="section-heading shop-section-head"><h2 id="shop-products">Дүкен тауарлары</h2><p class="muted">{{ products | length }} тауар</p></div>
+    {% if products %}
+    <div class="product-grid">{% for product in products %}{{ product_card(product) }}{% endfor %}</div>
+    {% else %}
+    <div class="empty surface"><h3>Бұл дүкенде әзірге тауар жоқ</h3><a class="button secondary" href="/catalog">Каталогты ашу</a></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

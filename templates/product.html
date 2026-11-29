@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% from 'base.html' import icon %}
+{% from '_product_card.html' import product_card with context %}
+{% block title %}{{ product.name }} · QADAM Sport{% endblock %}
+{% block content %}
+<div class="container inner-page">
+  <nav class="breadcrumbs" aria-label="Бет жолы">
+    <a href="/">Басты бет</a>{{ icon('chevron', 13) }}<a href="/catalog">Каталог</a>{{ icon('chevron', 13) }}<span aria-current="page">{{ product.category_name }}</span>
+  </nav>
+  <div class="product-intro">
+    <div class="detail-media">
+      {% if product.old_price and product.old_price > product.price %}<span class="product-sale">−{{ ((product.old_price - product.price) * 100 / product.old_price) | round | int }}%</span>{% endif %}
+      <img src="{{ product.image|asset }}" alt="{{ product.name }}" width="780" height="780" fetchpriority="high">
+    </div>
+    <div class="detail-info">
+      <p class="product-brand">{{ product.brand }}</p>
+      <h1>{{ product.name }}</h1>
+      <a class="detail-score" href="#reviews" aria-label="Тауар туралы пікірлер">
+        {% if product.review_count %}{{ icon('star', 19) }} <strong>{{ product.rating }}</strong><span>{{ product.review_count }} пікір</span>{% else %}<span>Әзірге пікір жоқ</span>{% endif %}
+      </a>
+      <p class="detail-description">{{ product.description }}</p>
+      <p class="detail-seller">{{ icon('bag', 17) }} <span>Сатушы</span>
+        {% if product.seller_id %}<a class="text-link" href="/shops/{{ product.seller_id }}">{{ product.seller_name }}</a>
+        {% else %}<strong>QADAM Sport</strong>{% endif %}
+      </p>
+      <div class="detail-purchase">
+        <div class="detail-price"><strong>{{ product.price | money }}</strong>{% if product.old_price and product.old_price > product.price %}<s>{{ product.old_price | money }}</s>{% endif %}</div>
+        {% if product.stock > 0 %}<p class="stock-in">{{ icon('check', 18) }} Қорда {{ product.stock }} дана</p>{% else %}<p class="muted">Қорда жоқ</p>{% endif %}
+        {% if product.stock > 0 and (not user or user.role == 'customer') %}
+        <form class="detail-cart" method="post" action="/cart/add">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="next" value="/product/{{ product.slug }}">
+          <label class="field detail-quantity"><span>Саны</span><input type="number" inputmode="numeric" name="quantity" value="1" min="1" max="{{ product.stock }}" required></label>
+          <button class="button" type="submit">{{ icon('cart', 21) }} Себетке қосу</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="detail-actions">
+        <form method="post" action="/favorites/toggle">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="next" value="/product/{{ product.slug }}">
+          <button class="button secondary {% if product.is_favorite %}selected{% endif %}" type="submit" aria-pressed="{{ 'true' if product.is_favorite else 'false' }}">{{ icon('heart', 20) }} Таңдаулылар</button>
+        </form>
+        <form method="post" action="/compare/toggle">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="next" value="/product/{{ product.slug }}">
+          <button class="button secondary {% if product.is_compared %}selected{% endif %}" type="submit" aria-pressed="{{ 'true' if product.is_compared else 'false' }}">{{ icon('compare', 20) }} Салыстыру</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <nav class="detail-nav" aria-label="Тауар туралы"><a href="#details">Сипаттамалары</a><a href="#reviews">Пікірлер{% if product.review_count %} <span>{{ product.review_count }}</span>{% endif %}</a></nav>
+  <section class="detail-section" id="details" aria-labelledby="spec-title">
+    <div class="section-heading"><h2 id="spec-title">Сипаттамалары</h2></div>
+    {% if product.specs %}
+    <dl class="specs-list">{% for label, value in product.specs.items() %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+    {% else %}<p>{{ product.description }}</p>{% endif %}
+  </section>
+  <section class="detail-section" id="reviews" aria-labelledby="review-title">
+    <div class="section-heading"><h2 id="review-title">Пікірлер</h2></div>
+    <div class="review-layout">
+      <aside class="surface review-summary" aria-label="Рейтинг қорытындысы">
+        <div class="review-overall">{{ icon('star', 27) }} <strong>{% if product.review_count %}{{ product.rating }}{% else %}—{% endif %}</strong><span>/ 5</span></div>
+        <p>{{ product.review_count }} пікір</p>
+        {% for rating, count, percentage in review_breakdown %}
+        <div class="rating-row"><span>{{ rating }}</span><progress value="{{ percentage }}" max="100" aria-label="{{ rating }} жұлдыз">{{ percentage }}%</progress><span>{{ count }}</span></div>
+        {% endfor %}
+      </aside>
+      <div>
+        {% if review_available %}
+        <form class="surface form-stack review-form" action="/product/{{ product.slug }}/review" method="post">
+          <h3>{% if own_review %}Пікірді өңдеу{% else %}Пікір жазу{% endif %}</h3>
+          {% if own_review and own_review.status == 'pending' %}<p class="muted">Пікіріңіз тексеріліп жатыр.</p>{% endif %}
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <fieldset class="review-rating">
+            <legend>Баға</legend>
+            {% for value in range(1, 6) %}
+            <label><input type="radio" name="rating" value="{{ value }}" {% if (own_review and own_review.rating == value) or (not own_review and value == 5) %}checked{% endif %} required><span>{{ icon('star', 20) }} {{ value }}</span></label>
+            {% endfor %}
+          </fieldset>
+          <label class="field"><span>Пікіріңіз</span><textarea name="comment" rows="3" minlength="5" maxlength="1000" required>{% if own_review %}{{ own_review.comment }}{% endif %}</textarea></label>
+          <button class="button" type="submit">Пікірді жіберу</button>
+        </form>
+        {% elif not user %}
+        <p class="review-note"><a href="/login?next=/product/{{ product.slug }}%23reviews">Аккаунтқа кіріңіз</a>. Пікірді тауарды алғаннан кейін қалдыруға болады.</p>
+        {% else %}
+        <p class="review-note">Пікірді тауарды алғаннан кейін қалдыруға болады.</p>
+        {% endif %}
+        {% if reviews %}
+        <ul class="review-list">
+          {% for review in reviews %}
+          <li>
+            <div class="review-line"><strong>{{ review.author }}</strong><time datetime="{{ review.created_at }}">{{ review.created_at | date }}</time></div>
+            <span class="stars" role="img" aria-label="{{ review.rating }} / 5">{% for _ in range(review.rating) %}{{ icon('star', 17) }}{% endfor %}</span>
+            <p>{{ review.comment }}</p>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="muted">Жарияланған пікірлер әзірге жоқ.</p>{% endif %}
+      </div>
+    </div>
+  </section>
+  {% if related %}
+  <section class="detail-section" aria-labelledby="related-title">
+    <div class="section-heading"><h2 id="related-title">Ұқсас тауарлар</h2><a class="text-link" href="/catalog">Каталог</a></div>
+    <div class="product-grid">{% for p in related[:4] %}{{ product_card(p) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

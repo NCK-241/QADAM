@@ -1,0 +1,95 @@
+{% macro icon(name, size=22) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'brand' %}<path fill="currentColor" stroke="none" d="M14.3 2.5 4 13.4h6.8l-1.2 8.1L20 10.6h-6.9z"/>
+{%- elif name == 'search' %}<circle cx="10.7" cy="10.7" r="6.6"/><path d="m15.6 15.6 4.4 4.4"/>
+{%- elif name == 'user' %}<circle cx="12" cy="7.5" r="3.3"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21"/>
+{%- elif name == 'heart' %}<path d="M20.6 9.2c0 4-8.6 9.8-8.6 9.8s-8.6-5.8-8.6-9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.6 2.2Z"/>
+{%- elif name == 'compare' %}<path d="M5 19v-5m7 5V5m7 14v-9"/>
+{%- elif name == 'cart' %}<path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h10.3a1 1 0 0 0 1-.8L21 7H6"/><circle cx="9" cy="19" r="1.25"/><circle cx="18" cy="19" r="1.25"/>
+{%- elif name == 'bag' %}<path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 10V6a4 4 0 1 1 8 0v4"/>
+{%- elif name == 'grid' %}<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>
+{%- elif name == 'menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- elif name == 'chevron' %}<path d="m9 6 6 6-6 6"/>
+{%- elif name == 'down' %}<path d="m6 9 6 6 6-6"/>
+{%- elif name == 'star' %}<path fill="currentColor" stroke="none" d="m12 2.5 2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-1z"/>
+{%- elif name == 'truck' %}<path d="M3 5h11v12H3zM14 10h4l3 3v4h-7"/><circle cx="7.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/>
+{%- elif name == 'check' %}<path d="m5 12 4 4L19 6"/>
+{%- elif name == 'shield' %}<path d="M12 2.8c3.3 1.9 5.6 2.6 8 3.3v5.9c0 4.4-3.4 7.7-8 9.2-4.6-1.5-8-4.8-8-9.2V6.1c2.4-.7 4.7-1.4 8-3.3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/>
+{%- elif name == 'filter' %}<path d="M4 7h16M4 17h16"/><circle fill="var(--surface-color)" cx="9" cy="7" r="2"/><circle fill="var(--surface-color)" cx="15" cy="17" r="2"/>
+{%- elif name == 'box' %}<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9M7.7 5.3l8.5 4.4"/>
+{%- elif name == 'logout' %}<path d="M11 5H5v14h6M10 12h10m-4-4 4 4-4 4"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
+{% macro logo() -%}
+<a class="store-logo" href="/" aria-label="QADAM Sport · Басты бет"><span class="logo-mark">{{ icon('brand', 23) }}</span><span class="logo-type">QADAM<span>SPORT</span></span></a>
+{%- endmacro %}
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9fc">
+  <meta name="description" content="QADAM Sport — жаттығуға, ойынға және белсенді демалысқа арналған спорт тауарлары.">
+  <title>{% block title %}QADAM Sport · Спорт тауарлары{% endblock %}</title>
+  <link rel="stylesheet" href="/static/store.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Мазмұнға өту</a>
+  <header class="site-header">
+    <div class="container masthead">
+      {{ logo() }}
+      <form class="header-search" action="/catalog" method="get" role="search">
+        <label for="site-search" class="sr-only">Тауар іздеу</label>
+        <input id="site-search" type="search" name="q" placeholder="Тауар іздеу" value="{{ q | default('') or '' }}" maxlength="100">
+        <button type="submit" aria-label="Іздеу">{{ icon('search', 21) }}</button>
+      </form>
+      <nav class="utility-nav" aria-label="Жеке бөлімдер">
+        <a class="utility-link compare-link" href="/compare" aria-label="Салыстыру{% if compare_count %}, {{ compare_count }} тауар{% endif %}">{{ icon('compare') }}<span>Салыстыру</span>{% if compare_count %}<b class="nav-count">{{ compare_count }}</b>{% endif %}</a>
+        <a class="utility-link" href="/favorites" aria-label="Таңдаулылар">{{ icon('heart') }}<span>Таңдаулылар</span></a>
+        {% if not user or user.role == 'customer' %}<a class="utility-link" href="/cart" aria-label="Себет{% if cart_count %}, {{ cart_count }} тауар{% endif %}">{{ icon('cart') }}<span>Себет</span>{% if cart_count %}<b class="nav-count">{{ cart_count }}</b>{% endif %}</a>{% endif %}
+        {% if user %}
+        <details class="account-menu">
+          <summary class="utility-link" aria-label="Жеке кабинет">{{ icon('user') }}<span>Кабинет</span></summary>
+          <div class="account-dropdown">
+            <strong>{{ user.name }}</strong>
+            {% if user.role == 'customer' %}<a href="/orders">Тапсырыстарым</a>
+            {% elif user.role == 'seller' %}<a href="/seller">Сатушы кабинеті</a><a href="/shops/{{ user.id }}">Дүкенім</a>
+            {% elif user.role == 'admin' %}<a href="/admin">Басқару</a><a href="/docs">FastAPI · Swagger UI</a>{% endif %}
+            <form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">{{ icon('logout', 17) }} Шығу</button></form>
+          </div>
+        </details>
+        {% else %}
+        <a class="utility-link" href="/login" aria-label="Кіру">{{ icon('user') }}<span>Кіру</span></a>
+        {% endif %}
+      </nav>
+    </div>
+    <nav class="category-nav" aria-label="Каталог санаттары">
+      <div class="container">
+        <a class="catalog-link" href="/catalog">{{ icon('grid', 18) }} <span>Каталог</span></a>
+        {% for item in categories %}<a href="/catalog?category={{ item.slug }}" {% if category | default('') == item.slug %}aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}
+      </div>
+    </nav>
+  </header>
+  <main id="main-content">
+    {% if flash %}
+    <div class="container notice-wrap"><p class="notice notice--{{ flash.type }}" role="status">{{ flash.message }}</p></div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-content">
+      {{ logo() }}
+      <nav aria-label="Төменгі мәзір"><a href="/catalog">Каталог</a><a href="/favorites">Таңдаулылар</a><a href="/compare">Салыстыру</a>
+        {% if not user %}<a href="/register?role=seller">Сатушы болу</a>
+        {% elif user.role == 'customer' %}<a href="/orders">Тапсырыстарым</a>
+        {% elif user.role == 'seller' %}<a href="/seller">Сатушы кабинеті</a>
+        {% else %}<a href="/admin">Басқару</a>{% endif %}
+      </nav>
+      <small>© {{ current_year | default(2026) }} QADAM Sport</small>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

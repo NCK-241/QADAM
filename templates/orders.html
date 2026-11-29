@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Тапсырыстарым | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+<div class="container flow-page">
+  <header class="page-heading flow-heading"><div><p class="flow-kicker">Жеке кабинет</p><h1>Тапсырыстарым</h1></div><a class="button secondary" href="/catalog">Каталогты ашу</a></header>
+  {% if orders %}
+  <section class="flow-orders" aria-label="Тапсырыстар тарихы">
+    {% for order in orders %}
+    <article class="surface order-card" id="order-{{ order.id }}">
+      <header class="order-header">
+        <div><h2>№{{ order.id }} тапсырыс</h2><p class="muted">{{ order.created_at|date }}</p></div>
+        <span class="status order-status" data-state="{{ order.status }}">{{ status_labels.get(order.status, order.status) }}</span>
+      </header>
+      <ul class="order-products">
+        {% for item in order['items'] %}
+        <li>
+          <div>{% if item.active %}<a href="/product/{{ item.slug }}">{{ item.name }}</a>{% else %}<strong>{{ item.name }}</strong>{% endif %}<span class="muted">{{ item.quantity }} дана · {{ item.unit_price|money }}</span></div>
+          {% if order.status == 'delivered' and item.active %}<a class="button secondary flow-small-button" href="/product/{{ item.slug }}#reviews">Пікір бөлімі</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="order-details">
+        <div><span class="muted">{{ 'Курьермен жеткізу' if order.delivery == 'courier' else 'Алып кету' }}</span><strong>{{ order.city }}{% if order.address %}, {{ order.address }}{% endif %}</strong></div>
+        <div><span class="muted">Төлем тәсілі</span><strong>{{ 'Картамен (демо)' if order.payment == 'card_demo' else 'Алған кезде төлеу' }}</strong></div>
+        <div><span class="muted">Жеткізу ақысы</span><strong>{{ order.shipping|money if order.shipping else 'Тегін' }}</strong></div>
+      </div>
+      <footer class="order-footer">
+        <div><span class="muted">Барлығы</span><strong>{{ order.total|money }}</strong></div>
+        {% if order.status in ('new', 'confirmed') %}
+        <form action="/orders/{{ order.id }}/cancel" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="button ghost flow-small-button flow-danger" type="submit">Тапсырыстан бас тарту</button>
+        </form>
+        {% endif %}
+      </footer>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="surface empty flow-empty"><h2>Әзірге тапсырыс жоқ</h2><p class="muted">Каталогтан тауар таңдап, алғашқы тапсырысыңызды рәсімдеңіз.</p><a class="button" href="/catalog">Каталогты ашу</a></section>
+  {% endif %}
+</div>
+{% endblock %}

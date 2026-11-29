@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Әкімші панелі | Qadam Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css">{% endblock %}
+{% block content %}
+<div class="container flow-page admin-page">
+  <header class="page-heading flow-heading">
+    <div><p class="flow-kicker">Қызметтік бөлім</p><h1>Әкімші панелі</h1></div>
+    <div class="flow-actions"><a class="button secondary" href="/docs">FastAPI · Swagger UI</a><a class="button secondary" href="/admin/categories">Санаттар</a><a class="button" href="/admin/products/new">Тауар қосу</a></div>
+  </header>
+  <nav class="admin-nav" aria-label="Әкімші бөлімдері">
+    <a href="#products">Тауарлар</a><a href="#orders">Тапсырыстар</a><a href="#reviews">Пікірлер</a><a href="/redoc">ReDoc</a>
+  </nav>
+  <dl class="admin-metrics">
+    {% for key, label in [('products', 'Каталогтағы тауар'), ('orders', 'Тапсырыс'), ('pending_reviews', 'Тексерілетін пікір'), ('low_stock', 'Қоры аз тауар')] %}
+    <div class="surface"><dt>{{ label }}</dt><dd>{{ summary.get(key, 0) }}</dd></div>
+    {% endfor %}
+  </dl>
+
+  <section class="surface admin-section" id="products">
+    <header class="admin-section-head"><h2>Тауарлар</h2></header>
+    {% if products %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Тауарлар кестесі">
+      <table class="flow-table admin-table">
+        <thead><tr><th scope="col">Тауар</th><th scope="col">Санат</th><th scope="col">Баға</th><th scope="col">Қалдық</th><th scope="col">Күйі</th><th scope="col">Әрекеттер</th></tr></thead>
+        <tbody>
+          {% for product in products %}
+          <tr><th scope="row">{{ product.name }}{% if product.seller_name %}<br><small class="muted">{{ product.seller_name }}</small>{% endif %}</th><td>{{ product.category_name }}</td><td>{{ product.price|money }}</td><td>{{ product.stock }} дана</td>
+            <td><span class="status order-status" data-state="{{ 'published' if product.active else 'hidden' }}">{{ 'Сатылымда' if product.active else 'Жасырын' }}</span></td>
+            <td><div class="flow-actions table-actions">
+              <a class="button secondary flow-small-button" href="/admin/products/{{ product.id }}/edit" aria-label="{{ product.name }} тауарын өңдеу">Өңдеу</a>
+              <form action="/admin/products/{{ product.id }}/delete" method="post" data-confirm="Бұл тауарды жою керек пе?">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="button ghost flow-small-button flow-danger" type="submit" aria-label="{{ product.name }} тауарын жою">Жою</button>
+              </form>
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted admin-empty">Каталогта тауар жоқ.</p>{% endif %}
+  </section>
+
+  <section class="surface admin-section" id="orders">
+    <header class="admin-section-head"><h2>Тапсырыстар</h2></header>
+    {% if orders %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Тапсырыстар кестесі">
+      <table class="flow-table admin-table">
+        <thead><tr><th scope="col">Тапсырыс</th><th scope="col">Сатып алушы</th><th scope="col">Тауарлар</th><th scope="col">Сома</th><th scope="col">Күйі</th><th scope="col">Күйін өзгерту</th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+          {% set transitions = status_options.get(order.id, []) %}
+          <tr><th scope="row">№{{ order.id }}<br><small class="muted">{{ order.created_at|date }}</small></th>
+            <td>{{ order.name }}<br><small class="muted">{{ order.city }}{% if order.address %}, {{ order.address }}{% endif %}<br>{{ order.phone }}</small></td>
+            <td><ul class="admin-order-items">{% for item in order['items'] %}<li>{{ item.name }} × {{ item.quantity }}</li>{% endfor %}</ul></td>
+            <td>{{ order.total|money }}</td><td><span class="status order-status" data-state="{{ order.status }}">{{ status_labels.get(order.status, order.status) }}</span></td>
+            <td>{% if transitions %}
+              <form action="/admin/orders/{{ order.id }}/status" method="post" class="form-inline">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <label class="sr-only" for="status-{{ order.id }}">№{{ order.id }} тапсырысының жаңа күйі</label>
+                <select id="status-{{ order.id }}" name="status" required><option value="">Күйді таңдаңыз</option>{% for status in transitions %}<option value="{{ status }}">{{ status_labels.get(status, status) }}</option>{% endfor %}</select>
+                <button class="button secondary flow-small-button" type="submit">Сақтау</button>
+              </form>
+            {% else %}<span class="muted">Аяқталды</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted admin-empty">Тапсырыс жоқ.</p>{% endif %}
+  </section>
+
+  <section class="surface admin-section" id="reviews">
+    <header class="admin-section-head"><h2>Тауар пікірлері</h2></header>
+    {% if reviews %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Пікірлер кестесі">
+      <table class="flow-table admin-table">
+        <thead><tr><th scope="col">Автор</th><th scope="col">Тауар және пікір</th><th scope="col">Бағалау</th><th scope="col">Күйі</th><th scope="col">Модерация</th></tr></thead>
+        <tbody>
+          {% for review in reviews %}
+          <tr><th scope="row">{{ review.author }}<br><small class="muted">{{ review.created_at|date }}</small></th>
+            <td class="review-body"><strong>{{ review.product_name }}</strong><p>{{ review.comment }}</p></td>
+            <td><span class="rating-mark" aria-hidden="true">★</span> {{ review.rating }} / 5</td>
+            <td><span class="status order-status" data-state="{{ review.status }}">{{ review_labels.get(review.status, review.status) }}</span></td>
+            <td><form class="flow-actions table-actions" action="/admin/reviews/{{ review.id }}/status" method="post">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              {% if review.status != 'published' %}<button class="button secondary flow-small-button" type="submit" name="status" value="published">Жариялау</button>{% endif %}
+              {% if review.status != 'hidden' %}<button class="button ghost flow-small-button flow-danger" type="submit" name="status" value="hidden">Жасыру</button>{% endif %}
+            </form></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted admin-empty">Пікір түскен жоқ.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+</script>
+{% endblock %}

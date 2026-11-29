@@ -1,0 +1,35 @@
+{% from 'base.html' import icon %}
+{% macro product_card(p) -%}
+<article class="product-card">
+  <div class="product-media">
+    <a class="product-picture" href="/product/{{ p.slug }}" aria-label="{{ p.name }}">
+      <img src="{{ p.image|asset }}" alt="{{ p.name }}" loading="lazy" width="620" height="620">
+    </a>
+    {% if p.old_price and p.old_price > p.price %}<span class="product-sale">−{{ ((p.old_price - p.price) * 100 / p.old_price) | round | int }}%</span>{% endif %}
+    <div class="product-quick">
+      <form method="post" action="/favorites/toggle">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+        <button class="icon-button {% if p.is_favorite %}selected{% endif %}" type="submit" aria-label="Таңдаулылар: {{ p.name }}" title="Таңдаулылар" aria-pressed="{{ 'true' if p.is_favorite else 'false' }}">{{ icon('heart', 18) }}</button>
+      </form>
+      <form method="post" action="/compare/toggle">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+        <button class="icon-button {% if p.is_compared %}selected{% endif %}" type="submit" aria-label="Салыстыру: {{ p.name }}" title="Салыстыру" aria-pressed="{{ 'true' if p.is_compared else 'false' }}">{{ icon('compare', 18) }}</button>
+      </form>
+    </div>
+  </div>
+  <div class="product-card-info">
+    <p class="product-brand">{{ p.brand }}</p>
+    <h3><a href="/product/{{ p.slug }}">{{ p.name }}</a></h3>
+    <p class="card-rating">{% if p.review_count %}{{ icon('star', 15) }} <span>{{ p.rating }}</span><span class="muted">({{ p.review_count }})</span>{% else %}<span class="muted">Пікір жоқ</span>{% endif %}</p>
+    <div class="product-card-bottom">
+      <div><strong class="product-price">{{ p.price | money }}</strong>{% if p.old_price and p.old_price > p.price %}<s>{{ p.old_price | money }}</s>{% endif %}</div>
+      {% if p.stock > 0 and (not user or user.role == 'customer') %}
+      <form method="post" action="/cart/add">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="quantity" value="1"><input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+        <button class="card-add" type="submit" aria-label="Себетке қосу: {{ p.name }}" title="Себетке қосу">{{ icon('cart', 20) }}</button>
+      </form>
+      {% elif p.stock == 0 %}<span class="sold-out">Қорда жоқ</span>{% endif %}
+    </div>
+  </div>
+</article>
+{%- endmacro %}

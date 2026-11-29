@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% from 'base.html' import icon %}
+{% from '_product_card.html' import product_card with context %}
+{% block title %}{% if q %}{{ q }} · Іздеу{% else %}Каталог{% endif %} · QADAM Sport{% endblock %}
+{% block content %}
+<div class="container inner-page">
+  <nav class="breadcrumbs" aria-label="Бет жолы"><a href="/">Басты бет</a>{{ icon('chevron', 13) }}<span aria-current="page">Каталог</span></nav>
+  <div class="page-heading">
+    {% set active_categories = categories | selectattr('slug', 'equalto', category) | list %}
+    <h1>{% if q %}Іздеу{% elif active_categories %}{{ active_categories[0].name }}{% else %}Спорт тауарлары{% endif %}</h1>
+    <p>{% if q %}«{{ q }}» бойынша {% endif %}{{ total }} тауар табылды</p>
+  </div>
+  <div class="catalog-layout">
+    <aside aria-label="Каталог сүзгілері">
+      <details class="filter-disclosure" open>
+        <summary>{{ icon('filter', 20) }} Сүзгілер {{ icon('down', 16) }}</summary>
+      <form class="surface filter-panel form-stack" id="catalog-filters" action="/catalog" method="get">
+        <div class="filter-title">{{ icon('filter', 20) }}<h2>Сүзгілер</h2></div>
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        <fieldset class="filter-group">
+          <legend>Санат</legend>
+          <label class="filter-option"><input type="radio" name="category" value="" {% if not category %}checked{% endif %}><span>Барлығы</span></label>
+          {% for item in categories %}
+          <label class="filter-option"><input type="radio" name="category" value="{{ item.slug }}" {% if category == item.slug %}checked{% endif %}><span>{{ item.name }}</span><small>{{ item.count }}</small></label>
+          {% endfor %}
+        </fieldset>
+        <fieldset class="filter-group">
+          <legend>Баға, ₸</legend>
+          <div class="filter-prices">
+            <label class="field"><span>Бастап</span><input type="number" inputmode="numeric" name="min_price" min="0" value="{{ min_price if min_price is not none else '' }}" placeholder="0"></label>
+            <label class="field"><span>Дейін</span><input type="number" inputmode="numeric" name="max_price" min="0" value="{{ max_price if max_price is not none else '' }}" placeholder="Кез келген"></label>
+          </div>
+        </fieldset>
+        <label class="filter-option stock-filter"><input type="checkbox" name="in_stock" value="1" {% if in_stock %}checked{% endif %}><span>Қорда бар</span></label>
+        <button class="button" type="submit">Қолдану</button>
+        <a class="button ghost" href="/catalog{% if q %}?q={{ q | urlencode }}{% endif %}">Сүзгілерді тазарту</a>
+      </form>
+      </details>
+    </aside>
+    <section aria-label="Іздеу нәтижелері">
+      <div class="catalog-toolbar">
+        {% set sorts = [('popular', 'Танымал'), ('new', 'Жаңалары алдымен'), ('price_asc', 'Арзаннан қымбатқа'), ('price_desc', 'Қымбаттан арзанға'), ('rating', 'Рейтинг бойынша')] %}
+        <label for="catalog-sort">Сұрыптау</label>
+        <select id="catalog-sort" name="sort" form="catalog-filters">
+          {% for key, label in sorts %}<option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      {% if products %}
+      <div class="product-grid catalog-products">{% for p in products %}{{ product_card(p) }}{% endfor %}</div>
+      {% if pages > 1 %}
+      <nav class="pagination" aria-label="Каталог беттері">
+        {% if prev_url %}<a class="button secondary" href="{{ prev_url }}">Алдыңғы</a>{% endif %}
+        <span>{{ page }} / {{ pages }}</span>
+        {% if next_url %}<a class="button secondary" href="{{ next_url }}">Келесі</a>{% endif %}
+      </nav>
+      {% endif %}
+      {% else %}
+      <div class="empty surface"><h2>Тауар табылмады</h2><p>Басқа сөзбен іздеп көріңіз немесе сүзгілерді тазалаңыз.</p><a class="button secondary" href="/catalog">Каталогты ашу</a></div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const filterDisclosure = document.querySelector('.filter-disclosure');
+  if (window.matchMedia('(max-width: 700px)').matches) filterDisclosure.open = false;
+  document.getElementById('catalog-sort').addEventListener('change', (event) => {
+    if (event.target.form) event.target.form.requestSubmit();
+  });
+</script>
+{% endblock %}

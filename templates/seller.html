@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% from 'base.html' import icon %}
+{% block title %}Сатушы кабинеті · QADAM Sport{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/flows.css"><link rel="stylesheet" href="/static/seller.css">{% endblock %}
+{% block content %}
+<div class="container flow-page admin-page seller-page">
+  <header class="page-heading flow-heading seller-heading">
+    <div>
+      <p class="flow-kicker">Сатушы кабинеті</p>
+      <h1>{{ user.shop_name or user.name }}</h1>
+    </div>
+    <div class="flow-actions">
+      <a class="button secondary" href="/shops/{{ user.id }}">Дүкен бетін ашу</a>
+      <a class="button" href="/seller/products/new">Тауар қосу</a>
+    </div>
+  </header>
+  <nav class="admin-nav" aria-label="Сатушы бөлімдері">
+    <a href="#products">{{ icon('box', 17) }} Тауарларым</a>
+    <a href="#orders">{{ icon('bag', 17) }} Тапсырыс позициялары</a>
+  </nav>
+  <dl class="admin-metrics">
+    {% for key, label in [('products', 'Менің тауарларым'), ('active', 'Сатылымда'), ('low_stock', 'Қоры аз тауар'), ('order_lines', 'Тапсырыс позициялары')] %}
+    <div class="surface"><dt>{{ label }}</dt><dd>{{ summary.get(key, 0) }}</dd></div>
+    {% endfor %}
+  </dl>
+
+  <section class="surface admin-section" id="products" aria-labelledby="seller-products">
+    <header class="admin-section-head seller-section-head">
+      <h2 id="seller-products">Тауарларым</h2>
+      <form class="seller-filter" method="get" action="/seller">
+        <label class="field"><span class="sr-only">Тауар атауы немесе бренд</span><input name="q" type="search" value="{{ q }}" maxlength="100" placeholder="Атауы немесе бренд"></label>
+        <label class="field"><span class="sr-only">Тауар күйі</span>
+          <select name="status">
+            {% for key, label in [('all', 'Барлық күй'), ('active', 'Сатылымда'), ('inactive', 'Жасырын')] %}
+            <option value="{{ key }}"{% if listing_status == key %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="button secondary flow-small-button" type="submit">{{ icon('search', 17) }} Іздеу</button>
+      </form>
+    </header>
+    {% if products %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Сатушы тауарларының кестесі">
+      <table class="flow-table admin-table seller-inventory">
+        <thead><tr><th scope="col">Тауар</th><th scope="col">Санат</th><th scope="col">Баға</th><th scope="col">Қалдық</th><th scope="col">Күйі</th><th scope="col">Әрекеттер</th></tr></thead>
+        <tbody>
+          {% for product in products %}
+          <tr>
+            <th scope="row"><div class="seller-table-product">
+              <img src="{{ product.image | asset }}" alt="" width="48" height="48" loading="lazy">
+              <span>{% if product.active %}<a href="/product/{{ product.slug }}">{{ product.name }}</a>{% else %}{{ product.name }}{% endif %}<small>{{ product.brand }}</small></span>
+            </div></th>
+            <td>{{ product.category_name }}</td>
+            <td>{{ product.price | money }}</td>
+            <td>{{ product.stock }} дана</td>
+            <td><span class="status order-status" data-state="{{ 'published' if product.active else 'hidden' }}">{{ 'Сатылымда' if product.active else 'Жасырын' }}</span></td>
+            <td><div class="flow-actions table-actions">
+              <a class="button secondary flow-small-button" href="/seller/products/{{ product.id }}/edit" aria-label="{{ product.name }} тауарын өңдеу">Өңдеу</a>
+              <form action="/seller/products/{{ product.id }}/delete" method="post" data-confirm="Бұл тауарды жою керек пе?">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="button ghost flow-small-button flow-danger" type="submit" aria-label="{{ product.name }} тауарын жою">Жою</button>
+              </form>
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif q or listing_status != 'all' %}
+    <div class="seller-empty-result"><p class="muted">Іздеуге сай тауар табылмады.</p><a class="text-link" href="/seller#products">Сүзгілерді тазарту</a></div>
+    {% else %}
+    <div class="seller-empty-result"><p class="muted">Тауарларыңыз әзірге жоқ.</p><a class="text-link" href="/seller/products/new">Алғашқы тауарды қосу</a></div>
+    {% endif %}
+  </section>
+
+  <section class="surface admin-section" id="orders" aria-labelledby="seller-orders">
+    <header class="admin-section-head"><h2 id="seller-orders">Тапсырыс позициялары</h2></header>
+    {% if order_lines %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Сатушы тапсырыстарының кестесі">
+      <table class="flow-table admin-table seller-orders">
+        <thead><tr><th scope="col">Тапсырыс</th><th scope="col">Тауар</th><th scope="col">Саны</th><th scope="col">Дана бағасы</th><th scope="col">Сома</th><th scope="col">Күйі</th></tr></thead>
+        <tbody>
+          {% for item in order_lines %}
+          <tr><th scope="row">№{{ item.order_id }}<br><small class="muted">{{ item.created_at | date }}</small></th>
+            <td>{{ item.name }}</td><td>{{ item.quantity }} дана</td><td>{{ item.unit_price | money }}</td><td>{{ (item.unit_price * item.quantity) | money }}</td>
+            <td><span class="status order-status" data-state="{{ item.status }}">{{ status_labels.get(item.status, item.status) }}</span></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="seller-empty-result"><p class="muted">Тауарларыңызға әзірге тапсырыс түскен жоқ.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+</script>
+{% endblock %}
